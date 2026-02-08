@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Smart Voting Terminal</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI",Arial,sans-serif;}
+html,body{
+height:100%;
+background:radial-gradient(circle at top,#020b18,#000);
+color:#fff;overflow:hidden;
+}
+
+/* animated grid */
+body::before{
+content:"";position:fixed;inset:0;
+background:
+linear-gradient(rgba(0,255,255,.05) 1px,transparent 1px),
+linear-gradient(90deg,rgba(0,255,255,.05) 1px,transparent 1px);
+background-size:40px 40px;
+animation:grid 20s linear infinite;
+}
+@keyframes grid{to{background-position:400px 400px;}}
+
+/* header */
+header{
+height:90px;
+background:linear-gradient(90deg,#00e5ff,#0066ff);
+display:flex;flex-direction:column;align-items:center;justify-content:center;
+box-shadow:0 0 40px rgba(0,255,255,.9);
+}
+header h1{letter-spacing:3px;}
+header span{font-size:13px;opacity:.9;}
+
+/* center */
+.main{
+height:calc(100vh - 140px);
+display:flex;justify-content:center;align-items:center;
+}
+
+/* panel */
+.panel{
+display:flex;gap:30px;padding:30px;
+border-radius:25px;
+background:rgba(255,255,255,.08);
+backdrop-filter:blur(20px);
+box-shadow:0 0 80px rgba(0,255,255,.5);
+animation:float 6s ease-in-out infinite;
+}
+@keyframes float{50%{transform:translateY(-8px);}}
+
+/* cards */
+.card{
+width:380px;padding:22px;border-radius:20px;
+background:rgba(0,0,0,.75);
+box-shadow:inset 0 0 30px rgba(0,255,255,.3);
+}
+.card h2{text-align:center;margin-bottom:15px;color:#00fff0;}
+
+/* input */
+input{
+width:100%;padding:12px;border-radius:10px;border:none;
+background:#061926;color:#00fff0;margin-bottom:15px;
+}
+
+/* camera */
+.camera{
+position:relative;height:220px;border-radius:16px;
+overflow:hidden;border:2px solid #00fff0;
+box-shadow:0 0 35px rgba(0,255,255,.9);
+}
+video{width:100%;height:100%;object-fit:cover;}
+
+.ring{
+position:absolute;inset:25px;border-radius:50%;
+border:3px dashed #00fff0;
+animation:spin 4s linear infinite;
+}
+.ring::after{
+content:"";position:absolute;inset:20px;border-radius:50%;
+border:2px solid rgba(0,255,255,.6);
+animation:pulse 2s infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes pulse{
+50%{box-shadow:0 0 40px #00fff0;}
+}
+
+/* parties */
+.party{
+padding:12px;margin:10px 0;border-radius:14px;
+background:rgba(255,255,255,.08);
+cursor:pointer;transition:.3s;
+}
+.party:hover{background:rgba(0,255,255,.25);transform:scale(1.05);}
+.party input{accent-color:#00fff0;}
+
+/* buttons */
+.buttons{display:flex;gap:10px;margin-top:12px;}
+button{
+flex:1;padding:14px;border:none;border-radius:40px;
+font-weight:bold;cursor:pointer;transition:.3s;
+}
+.vote{
+background:linear-gradient(90deg,#00ff9d,#00c853);
+box-shadow:0 0 25px rgba(0,255,157,.9);
+}
+.undo{
+background:linear-gradient(90deg,#ff1744,#ff5252);
+box-shadow:0 0 25px rgba(255,23,68,.9);
+}
+button:hover{transform:scale(1.1);}
+
+#status{text-align:center;margin-top:10px;color:#00ffea;font-weight:bold;}
+
+/* footer */
+footer{
+height:50px;display:flex;align-items:center;justify-content:center;
+font-size:13px;opacity:.8;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>AI SMART VOTING TERMINAL</h1>
+<span>Powered by NEXA TECH SYSTEMS</span>
+</header>
+
+<div class="main">
+<div class="panel">
+
+<!-- AUTH -->
+<div class="card">
+<h2>Biometric Authentication</h2>
+<input placeholder="Enter Voter ID">
+<div class="camera">
+<video id="video" autoplay></video>
+<div class="ring"></div>
+</div>
+<div class="buttons">
+<button class="vote" onclick="startCam()">START SCAN</button>
+</div>
+</div>
+
+<!-- VOTE -->
+<div class="card">
+<h2>Cast Vote</h2>
+
+<label class="party"><input type="radio" name="p"> Party A</label>
+<label class="party"><input type="radio" name="p"> Party B</label>
+<label class="party"><input type="radio" name="p"> Party C</label>
+<label class="party"><input type="radio" name="p"> Party D</label>
+
+<div class="buttons">
+<button class="vote" onclick="vote()">VOTE</button>
+<button class="undo" onclick="undo()">UNDO</button>
+<button class="undo" onclick="adminLogin()">ADMIN VIEW</button>
+</div>
+
+<!-- ADMIN ONLY -->
+<div id="adminPanel" style="display:none;">
+<canvas id="chart" height="180"></canvas>
+</div>
+
+<div id="status"></div>
+</div>
+
+</div>
+</div>
+
+<footer>
+© 2026 YOU CAN TECHNOLOGIES | Secure Voting Demo
+</footer>
+
+<script>
+const ADMIN_CODE="1234";
+let votes=[0,0,0,0];
+let selected=null;
+
+document.querySelectorAll("input[name='p']").forEach((r,i)=>{
+r.onchange=()=>selected=i;
+});
+
+function startCam(){
+navigator.mediaDevices.getUserMedia({video:true})
+.then(s=>video.srcObject=s);
+status.innerText="Biometric verified ✔";
+}
+
+function vote(){
+if(selected===null) return alert("Select a party");
+votes[selected]++;
+updateChart();
+status.innerText="Vote recorded ✔";
+}
+
+function undo(){
+if(selected!==null && votes[selected]>0){
+votes[selected]--;
+updateChart();
+status.innerText="Vote undone";
+}
+}
+
+function adminLogin(){
+const code=prompt("Enter Admin Access Code");
+if(code===ADMIN_CODE){
+document.getElementById("adminPanel").style.display="block";
+status.innerText="Admin access granted ✔";
+}else{
+alert("Access denied ❌");
+}
+}
+
+const chart=new Chart(document.getElementById("chart"),{
+type:"bar",
+data:{
+labels:["Party A","Party B","Party C","Party D"],
+datasets:[{
+data:votes,
+backgroundColor:["#00e5ff","#00ff9d","#ffea00","#ff5252"]
+}]
+},
+options:{
+plugins:{legend:{display:false}},
+scales:{y:{beginAtZero:true}}
+}
+});
+
+function updateChart(){
+chart.data.datasets[0].data=votes;
+chart.update();
+}
+</script>
+
+</body>
+</html>
